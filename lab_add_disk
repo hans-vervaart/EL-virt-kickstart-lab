@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-08-14 00:48:17 +0200 (Fri, 14 Aug 2026) $
-# $Revision: 826 $
+# $Date: 2026-10-07 13:41:53 +0200 (Wed, 07 Oct 2026) $
+# $Revision: 828 $
 #
 # Helper script to add an extra disk (or disks) to an existing (k)vm
 # in qcow2 format.
@@ -84,6 +84,32 @@ AddOrRmDisk()
       return 1
    fi
 
+   # Cleanup unused disk images
+   StoredImages="$(ls $SystemImage.*)"
+   InUseImages="$(   (
+                        for S in $(virsh snapshot-list --name $1)
+                        do
+                           virsh snapshot-dumpxml $1 $S
+                        done
+                        virsh dumpxml $1
+                     ) | grep "<source file=" | \
+                         sed -e "s|^[^']*'||" -e "s|'.*||" | \
+                         sort -u)"
+
+   for OnDiskImage in $(ls $SystemImage.*)
+   do
+      if ! grep -q "^$OnDiskImage\$" <<< "$InUseImages"
+      then
+         read -n 1 -p "! Remove unused image $OnDiskImage (Y/N)? " ; echo
+         if grep -qi '^[jy]' <<< "$REPLY" && rm -f "$OnDiskImage"
+         then
+            echo "# Unused image $OnDiskImage removed"
+         else
+            echo "# Image $OnDiskImage NOT removed"
+         fi
+      fi
+   done
+
    LastDiskDev="`virsh domblklist $1 2> /dev/null | \
                  grep '^[[:space:]]' | sed 's/^[[:space:]]*//' | \
                  grep '^[sv]d[a-z][a-z]*[[:space:]][[:space:]]*' | \
@@ -150,7 +176,7 @@ AddOrRmDisk()
 
    if [ -f $SystemImage.$NewDiskDev.qcow2 ]
    then
-      echo "! Disk image file still exists, disk not added"
+      echo "! Disk image $SystemImage.$NewDiskDev.qcow2 still exists, disk not added"
       return 1
    fi
 
