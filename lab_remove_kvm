@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-03-07 01:42:40 +0100 (Sat, 07 Mar 2026) $
-# $Revision: 796 $
+# $Date: 2026-11-26 23:48:33 +0100 (Thu, 26 Nov 2026) $
+# $Revision: 830 $
 #
 # Remove a (k)vm including all the disks
 #
@@ -47,8 +47,8 @@ then
    fi
    StorageFiles="$(virsh dumpxml "$1" | \
                    awk -r "/<disk type='{0,1}file'{0,1}[[:space:]]{1,}device='{0,1}disk'{0,1}>/,/<\/disk>/"'{print $0}' | \
-                   egrep ".*<source[[:space:]]{1,}file='{0,1}" | \
-                    sed -e 's/.*file *='"'"'//' -e "s/'"'.*//')"
+                   grep -E ".*<source[[:space:]]{1,}file='{0,1}" | \
+                   sed -e 's/.*file *='"'"'//' -e "s/'"'.*//')"
 
    if [ "$___debug" = "yes" ]
    then

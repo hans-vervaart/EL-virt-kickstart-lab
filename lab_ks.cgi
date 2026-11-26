@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-03-07 01:42:40 +0100 (Sat, 07 Mar 2026) $
-# $Revision: 796 $
+# $Date: 2026-11-26 23:48:33 +0100 (Thu, 26 Nov 2026) $
+# $Revision: 830 $
 #
 # This cgi script provides modified kickstart files
 #
@@ -137,7 +137,7 @@ fi
 # Set the variables from the kickstart file and KS_URL
 #
 eval `cat $KSF_DIR/$KS_FILE 2> /dev/null | 
-      egrep '^#[_A-Z][_A-Z]*=|^url .*--url[= ]' | \
+      grep -E '^#[_A-Z][_A-Z]*=|^url .*--url[= ]' | \
       sed -e 's/^url .*--url[= ]/KS_URL=/' -e 's/^#//' \
           -e 's/^AUTO_KS_POST=["'\'']*/AUTO_KS_POST='\''/' \
           -e 's/^\(AUTO_KS_POST='\''[^"'\'']*\)["'\'']*$/\1'\''/'` &> /dev/null
@@ -175,10 +175,10 @@ echo "#"
 echo "# 1. The clearpart, part, volgroup and logvol settings are un-hashed"
 echo "# 2. The --hostname is added to the network settings"
 echo "# 3. The --initlabel option is added to clearpart"
-if echo $AUTO_KS_POST | egrep -i '^no|^off|^disabled' &> /dev/null
+if echo $AUTO_KS_POST | grep -E -i '^no|^off|^disabled' &> /dev/null
 then
    echo "# 4. The .post script(s) are skipped (AUTO_KS_POST=$AUTO_KS_POST)"
-elif echo $AUTO_KS_POST | egrep -i '^host' &> /dev/null
+elif echo $AUTO_KS_POST | grep -E -i '^host' &> /dev/null
 then
    if [ -f $KSF_DIR/.post/.$KS_HOST ]
    then
@@ -192,13 +192,13 @@ then
 elif [ -d $KSF_DIR/.post ] 
 then
    Count=4
-   if echo $AUTO_KS_POST | egrep '^egrep:' &> /dev/null
+   if echo $AUTO_KS_POST | grep -E '^egrep:' &> /dev/null
    then
       EregExpr="$(echo $AUTO_KS_POST | sed 's,^egrep:,,')"
    else
       EregExpr='*'
    fi
-   PostScripts="`ls $KSF_DIR/.post | egrep "$EregExpr" | sed s,^,.post/,`"
+   PostScripts="`ls $KSF_DIR/.post | grep -E "$EregExpr" | sed s,^,.post/,`"
    if [ "$PostScripts" != "" ]
    then
       echo "# $Count. Added $EregExpr post scripts from the .post/ dir as %post"

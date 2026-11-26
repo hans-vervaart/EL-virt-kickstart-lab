@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-03-07 01:42:40 +0100 (Sat, 07 Mar 2026) $
-# $Revision: 796 $
+# $Date: 2026-11-26 23:48:33 +0100 (Thu, 26 Nov 2026) $
+# $Revision: 830 $
 #
 # -----------------------------------------------------------------------------
 #
@@ -72,7 +72,8 @@ fi
 Start=$(date +%s)
 MaxTime=$(($Start+$(($__max_minutes_ARG*60))))
 
-EregExpr="$(echo $* | sed -e 's/$/$/' -e 's/ /$|^/g' -e 's/^/^/')"
+EregExpr="$(echo $* | sed -e 's/\s*$/$/' -e 's/\s\+/$|^/g' \
+                          -e '/[.]/[.]/g' -e 's/^/^/')"
 RunVms=-1  # get in the loop
 TimeLeft=1 # get in the loop
 while [ $RunVms -ne 0 ] && [ $TimeLeft -gt 0 ]
@@ -84,8 +85,8 @@ do
    then
       TimeLeft=0
    fi
-   AllVms=$(virsh list --name --all | egrep "$EregExpr" | wc -l)
-   RunVms=$(virsh list --name | egrep "$EregExpr" | wc -l)
+   AllVms=$(virsh list --name --all | grep -E "$EregExpr" | wc -l)
+   RunVms=$(virsh list --name | grep -E "$EregExpr" | wc -l)
    printf "\rWaiting for %s (%u/%u) %s (%s left)   \r" \
              "$__intention_ARG" \
              "$RunVms" "$AllVms" \

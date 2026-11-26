@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-05-26 13:39:44 +0200 (Tue, 26 May 2026) $
-# $Revision: 825 $
+# $Date: 2026-11-26 23:48:33 +0100 (Thu, 26 Nov 2026) $
+# $Revision: 830 $
 #
 # Usage: lab_ks.sh vm-name kickstart-file [[ram-size-in-Mb] [disk-size-in-Gb]]
 # $1 kickstart file name
@@ -216,7 +216,7 @@ for NetName in `virsh net-list | awk '{if ($2=="active") {print $1}}'`
 do
    virsh net-dumpxml $NetName
 done | \
-egrep '<network[^>]*[>]|<name>|<forward mode=|<bridge name=|<domain name=|<ip address=' | \
+grep -E '<network[^>]*[>]|<name>|<forward mode=|<bridge name=|<domain name=|<ip address=' | \
 sed -e 's/^<network[^>]*[>]/#/' \
     -e 's,<name>,,' \
     -e "s,</name>, forward_mode='isolated'," \
@@ -358,7 +358,7 @@ else
    echo
    wget -t 1 --connect-timeout=1 -qO - $KsFilesUrl | \
    sed -e 's/.*href=//g' -e 's/<.*//' -e 's,>,,' -e 's/\"/ /g' | \
-   awk '{print $1}' | egrep -v '^$|[?=;/]' | sort | sed 's/^/   /'
+   awk '{print $1}' | grep -E -v '^$|[?=;/]' | sort | sed 's/^/   /'
    echo
    read -p "Enter a kickstart file name, or press Enter for none:" KsFile
 fi
@@ -388,7 +388,7 @@ fi
 if [ "$KsFile" != "" ]
 then
    eval $(wget -qO - $KsFilesUrl/$KsFile 2> /dev/null | \
-          egrep '^#[_A-Z][_A-Z]*=|^url .*--url[= ]|^#version=' | \
+          grep -E '^#[_A-Z][_A-Z]*=|^url .*--url[= ]|^#version=' | \
           grep -v '^#AUTO_KS_POST=' | \
           sed -e 's/^#//' \
               -e 's/^url .*--url[= ]/KsUrl=/' \
@@ -441,7 +441,7 @@ then
    __disk_bus_keep_ks_dev="$DISK_BUS_KEEP_KS_DEV"
 fi
 
-if echo "$__disk_bus_ARG" | egrep -q '^ide$|^sata$|^scsi$|^virtio$'
+if echo "$__disk_bus_ARG" | grep -E -q '^ide$|^sata$|^scsi$|^virtio$'
 then
    DiskOpts="bus=$__disk_bus_ARG,$DiskOpts"
    if [ "$__disk_bus_ARG" = "virtio" ]
@@ -457,7 +457,7 @@ then
    fi
 fi
 
-if echo "$__selinux_ARG" | egrep -q '^disabled$|^permissive$|^enforcing$'
+if echo "$__selinux_ARG" | grep -E -q '^disabled$|^permissive$|^enforcing$'
 then
    __EXTRA_ARGS="${__EXTRA_ARGS}%20se=${__selinux_ARG:0:1}"
 fi
@@ -623,7 +623,7 @@ then
 fi
 
 # Check for serial console by the ks file
-if echo "$SERIAL_CONSOLE" | egrep -q '^background$|^yes$'
+if echo "$SERIAL_CONSOLE" | grep -E -q '^background$|^yes$'
 then
    __serial_console="$SERIAL_CONSOLE"
 fi
