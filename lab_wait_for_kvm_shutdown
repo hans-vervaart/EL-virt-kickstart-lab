@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-11-26 23:48:33 +0100 (Thu, 26 Nov 2026) $
-# $Revision: 830 $
+# $Date: 2026-11-27 00:34:33 +0100 (Fri, 27 Nov 2026) $
+# $Revision: 831 $
 #
 # -----------------------------------------------------------------------------
 #
@@ -73,7 +73,7 @@ Start=$(date +%s)
 MaxTime=$(($Start+$(($__max_minutes_ARG*60))))
 
 EregExpr="$(echo $* | sed -e 's/\s*$/$/' -e 's/\s\+/$|^/g' \
-                          -e '/[.]/[.]/g' -e 's/^/^/')"
+                          -e 's/[.]/[.]/g' -e 's/^/^/')"
 RunVms=-1  # get in the loop
 TimeLeft=1 # get in the loop
 while [ $RunVms -ne 0 ] && [ $TimeLeft -gt 0 ]
