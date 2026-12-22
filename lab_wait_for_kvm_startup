@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-11-27 00:34:33 +0100 (Fri, 27 Nov 2026) $
-# $Revision: 831 $
+# $Date: 2026-12-22 21:44:43 +0100 (Tue, 22 Dec 2026) $
+# $Revision: 833 $
 #
 # -----------------------------------------------------------------------------
 #
@@ -95,18 +95,19 @@ do
    then
       TimeLeft=0
    fi
+   # Get all Vm states in one var
    AllVms=$(virsh list --name --all | grep -E "$EregExpr" | wc -l)
-   RunVms=$(virsh list --name | grep -E "$EregExpr")
+   RunningVms="$(virsh list --name | grep -E "$EregExpr")"
    if [ "$__ip4up" = "yes" ]
    then
-      RunVms=$(for Vm in $RunVms ;
+      RunVms=$(for Vm in $RunningVms ;
                do (virsh domifaddr $Vm 2> /dev/null | grep -w ipv4 | \
                    awk '{print $1}' | xargs virsh domif-getlink $Vm) \
                    2> /dev/null | grep -w up; done | \
                wc -l)
    elif [ "$__port" = "yes" ]
    then
-      RunVms=$(for Vm in $RunVms ;
+      RunVms=$(for Vm in $RunningVms ;
                do
                   Ip="$(virsh domifaddr $Vm 2> /dev/null | \
                         awk '{if ($3=="ipv4"){sub("/.*","",$4); print $4}}' \
@@ -115,12 +116,27 @@ do
                   grep 'connected.$'
                done | wc -l)
    else
-      RunVms=$(echo "$RunVms" | grep -v '^$' | wc -l)
+      VmStates="$(for Vm in $*
+                  do
+                     virsh domstate $Vm 2> /dev/null
+                  done | grep -v '^$')"
+      AllVms=$(wc -l <<< "$VmStates")
+      OffVms=$(grep '^shut off' <<< "$VmStates" | wc -l)
+      RunVms=$(($AllVms-$OffVms))
    fi
-   printf "\rWaiting for %s (%u/%u) %s (%s left)   \r" \
-             "$__intention_ARG" \
-             "$RunVms" "$AllVms" \
-             "$(ShowTime $SoFar)" "$(ShowTime $TimeLeft)"
+   if [ "$__max_minutes" = "yes" ]
+   then
+      printf "\rWaiting for %s (%u/%u) %s (%s left)   \r" \
+                "$__intention_ARG" \
+                "$RunVms" "$AllVms" \
+                "$(ShowTime $SoFar)" "$(ShowTime $TimeLeft)"
+   else
+      # Hide max minutes if not provided
+      printf "\rWaiting for %s (%u/%u) %s   \r" \
+                "$__intention_ARG" \
+                "$RunVms" "$AllVms" \
+                "$(ShowTime $SoFar)"
+   fi
 done
 echo
 [ $RunVms -eq $AllVms ] # return the startup state

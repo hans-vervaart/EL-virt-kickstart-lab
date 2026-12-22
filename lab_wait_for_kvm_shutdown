@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-11-27 00:34:33 +0100 (Fri, 27 Nov 2026) $
-# $Revision: 831 $
+# $Date: 2026-12-22 21:44:43 +0100 (Tue, 22 Dec 2026) $
+# $Revision: 833 $
 #
 # -----------------------------------------------------------------------------
 #
@@ -14,7 +14,7 @@
 #Usage:# This little tool can be usefull when setting up a script to build
 #Usage:# your lab with multiple VMs automatically
 #
-#--intention#   Why the script is waiting for the startup (waiting message)
+#--intention#   Why the script is waiting for the shutdown (waiting message)
 #--max-minutes# The maximum wait time in minutes
 #
 # -----------------------------------------------------------------------------
@@ -72,8 +72,6 @@ fi
 Start=$(date +%s)
 MaxTime=$(($Start+$(($__max_minutes_ARG*60))))
 
-EregExpr="$(echo $* | sed -e 's/\s*$/$/' -e 's/\s\+/$|^/g' \
-                          -e 's/[.]/[.]/g' -e 's/^/^/')"
 RunVms=-1  # get in the loop
 TimeLeft=1 # get in the loop
 while [ $RunVms -ne 0 ] && [ $TimeLeft -gt 0 ]
@@ -85,12 +83,27 @@ do
    then
       TimeLeft=0
    fi
-   AllVms=$(virsh list --name --all | grep -E "$EregExpr" | wc -l)
-   RunVms=$(virsh list --name | grep -E "$EregExpr" | wc -l)
-   printf "\rWaiting for %s (%u/%u) %s (%s left)   \r" \
-             "$__intention_ARG" \
-             "$RunVms" "$AllVms" \
-             "$(ShowTime $SoFar)" "$(ShowTime $TimeLeft)"
+   # Get all Vm states in one var
+   VmStates="$(for Vm in $*
+               do
+                  virsh domstate $Vm 2> /dev/null
+               done | grep -v '^$')"
+   AllVms=$(wc -l <<< "$VmStates")
+   OffVms=$(grep '^shut off' <<< "$VmStates" | wc -l)
+   RunVms=$(($AllVms-$OffVms))
+   if [ "$__max_minutes" = "yes" ]
+   then
+      printf "\rWaiting for %s (%u/%u) %s (%s left)   \r" \
+                "$__intention_ARG" \
+                "$RunVms" "$AllVms" \
+                "$(ShowTime $SoFar)" "$(ShowTime $TimeLeft)"
+   else
+      # Hide max minutes if not provided
+      printf "\rWaiting for %s (%u/%u) %s   \r" \
+                "$__intention_ARG" \
+                "$RunVms" "$AllVms" \
+                "$(ShowTime $SoFar)"
+   fi
 done
 echo
 [ $RunVms -eq 0 ] # return the shutdown state
