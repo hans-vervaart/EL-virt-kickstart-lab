@@ -4,8 +4,8 @@
 #
 # GPLv3 see LICENCE file
 #
-# $Date: 2026-11-26 23:48:33 +0100 (Thu, 26 Nov 2026) $
-# $Revision: 830 $
+# $Date: 2026-12-26 12:16:29 +0100 (Sat, 26 Dec 2026) $
+# $Revision: 834 $
 #
 # Usage: lab_ks.sh vm-name kickstart-file [[ram-size-in-Mb] [disk-size-in-Gb]]
 # $1 kickstart file name
@@ -131,6 +131,23 @@ WebMounts() # $1 = "umount" -> umount
 
    if [ ${#IsoDir} -gt 0 ] && [ -d $IsoDir ]
    then
+      # Check and correct for selinux virt_content_t
+      if ! ls -dZ $IsoDir | grep -q :virt_content_t: && \
+           getenforce | grep -Eiq '^enforcing$|^permissive$'
+      then
+         echo "# Setup selinux for $IsoDir"
+
+         # 2 Cmds
+         Cmd="semanage fcontext -a -t virt_content_t"
+         Cmd="${Cmd} '$IsoDir(/.*)?'"
+         echo '#' $Cmd
+         eval $Cmd
+
+         Cmd="restorecon -R $IsoDir"
+         echo '#' $Cmd
+         $Cmd
+      fi
+
       ls $IsoDir | grep '[.]iso$' | \
       while read IsoFile
       do
